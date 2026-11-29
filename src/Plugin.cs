@@ -21,7 +21,7 @@ namespace EngagedProductions.ValheimRealms
     {
         public const string PluginGuid = "com.engagedproductions.valheimrealms";
         public const string PluginName = "ValheimRealms";
-        public const string PluginVersion = "0.4.4";
+        public const string PluginVersion = "0.4.5";
 
         internal static Plugin Instance { get; private set; }
 

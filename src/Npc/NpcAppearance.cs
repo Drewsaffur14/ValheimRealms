@@ -66,7 +66,7 @@ namespace EngagedProductions.ValheimRealms.Npc
         public static NpcAppearance Random(bool female)
         {
             int model = female ? 1 : 0;
-            float skin = UnityEngine.Random.Range(0.2f, 1f);
+            float skin = RollSkinTone();
             Color hair = Color.HSVToRGB(UnityEngine.Random.Range(0.02f, 0.12f),
                                         UnityEngine.Random.Range(0.3f, 0.9f),
                                         UnityEngine.Random.Range(0.1f, 1f));
@@ -78,6 +78,18 @@ namespace EngagedProductions.ValheimRealms.Npc
                 SkinColor = new Vector3(skin, skin, skin),
                 HairColor = new Vector3(hair.r, hair.g, hair.b)
             };
+        }
+
+        /// <summary>
+        /// Skin tone (Valheim uses 1 = lightest, lower = darker). Weighted: mostly light,
+        /// sometimes medium, occasionally dark.
+        /// </summary>
+        private static float RollSkinTone()
+        {
+            float r = UnityEngine.Random.value;
+            if (r < 0.82f) return UnityEngine.Random.Range(0.78f, 1f);   // light (82%)
+            if (r < 0.94f) return UnityEngine.Random.Range(0.55f, 0.78f); // medium (12%)
+            return UnityEngine.Random.Range(0.25f, 0.55f);                // dark (6%)
         }
 
         private static string PickExisting(string prefix, int min, int max, string fallback)
