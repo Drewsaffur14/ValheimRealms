@@ -18,7 +18,7 @@ namespace EngagedProductions.ValheimRealms.Ui
         private Recruiter _recruiter;   // set when opened by talking to a recruiter
 
         private const int WindowId = 0x45505251;
-        private Rect _window = new Rect(0, 0, 540, 660);
+        private Rect _window = new Rect(0, 0, 600, 660);
         private bool _centered;
 
         private string _name = "";
@@ -27,6 +27,7 @@ namespace EngagedProductions.ValheimRealms.Ui
         private Vector2 _scroll;
         private string _status = "";
         private SquadMember _confirmDismiss;
+        private bool _confirmSell;   // true when the pending confirm is a sale, not a plain dismiss
 
 
         private void Awake() => _instance = this;
@@ -77,6 +78,7 @@ namespace EngagedProductions.ValheimRealms.Ui
             if (string.IsNullOrEmpty(_name)) RollName();
             _status = "";
             _confirmDismiss = null;
+            _confirmSell = false;
         }
 
         /// <summary>Random mercenary name; the body type matches the name.</summary>
@@ -91,6 +93,7 @@ namespace EngagedProductions.ValheimRealms.Ui
             IsOpen = false;
             _recruiter = null;
             _confirmDismiss = null;
+            _confirmSell = false;
             GUIUtility.keyboardControl = 0;
         }
 
@@ -196,6 +199,8 @@ namespace EngagedProductions.ValheimRealms.Ui
 
             // ------------------------------------------------ warband list
             GUILayout.Label($"YOUR WARBAND  ({squad.Count}/{max} NEARBY)", EpStyle.Section);
+            if (AtRecruiter(player) && RecruitCost.RefundPercent > 0)
+                GUILayout.Label($"Sell warriors back here for {RecruitCost.RefundPercent}% of their hire price.", EpStyle.Small);
             _scroll = GUILayout.BeginScrollView(_scroll, GUIStyle.none, GUIStyle.none, GUILayout.ExpandHeight(true));
 
             if (squad.Count == 0)
@@ -214,23 +219,44 @@ namespace EngagedProductions.ValheimRealms.Ui
                 GUILayout.EndVertical();
                 GUILayout.FlexibleSpace();
 
+                bool canSell = AtRecruiter(player);
+
                 if (_confirmDismiss == m)
                 {
-                    if (GUILayout.Button("Confirm", EpStyle.Danger, GUILayout.Width(90), GUILayout.Height(38)))
+                    string confirmLabel = _confirmSell ? "Confirm sale" : "Confirm";
+                    if (GUILayout.Button(confirmLabel, EpStyle.Danger, GUILayout.Width(120), GUILayout.Height(38)))
                     {
-                        _status = SquadService.Dismiss(m);
+                        _status = _confirmSell ? SquadService.SellBack(m, player) : SquadService.Dismiss(m);
                         _confirmDismiss = null;
+                        _confirmSell = false;
                     }
                     if (GUILayout.Button("Cancel", EpStyle.Secondary, GUILayout.Width(80), GUILayout.Height(38)))
+                    {
                         _confirmDismiss = null;
+                        _confirmSell = false;
+                    }
                 }
                 else
                 {
                     if (GUILayout.Button(m.IsFollowing ? "Stay" : "Follow", m.IsFollowing ? EpStyle.Secondary : EpStyle.ChoiceOn,
                             GUILayout.Width(90), GUILayout.Height(38)))
                         m.SendCommand(player);
-                    if (GUILayout.Button("Dismiss", EpStyle.Danger, GUILayout.Width(90), GUILayout.Height(38)))
+
+                    if (canSell)
+                    {
+                        string refund = RecruitCost.DescribeRefund();
+                        string sellLabel = string.IsNullOrEmpty(refund) ? "Sell back" : $"Sell back  +{refund}";
+                        if (GUILayout.Button(sellLabel, EpStyle.Danger, GUILayout.Width(170), GUILayout.Height(38)))
+                        {
+                            _confirmDismiss = m;
+                            _confirmSell = true;
+                        }
+                    }
+                    else if (GUILayout.Button("Dismiss", EpStyle.Danger, GUILayout.Width(90), GUILayout.Height(38)))
+                    {
                         _confirmDismiss = m;
+                        _confirmSell = false;
+                    }
                 }
                 GUILayout.EndHorizontal();
             }

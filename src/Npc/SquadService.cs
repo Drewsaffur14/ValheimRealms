@@ -97,5 +97,29 @@ namespace EngagedProductions.ValheimRealms.Npc
             member.NView.Destroy();
             return $"{n} has left your squad. (Recruiting costs are not refunded.)";
         }
+
+        /// <summary>
+        /// Sells a squad member back to a recruiter: the warrior leaves your warband and you are
+        /// paid a discounted part of the recruit price (see SellRefundPercent).
+        /// Returns the message to show.
+        /// </summary>
+        public static string SellBack(SquadMember member, Player player)
+        {
+            if (member == null || player == null) return "";
+            if (member.NView == null || !member.NView.IsValid()) return "";
+            if (member.OwnerId != player.GetPlayerID())
+                return $"{member.DisplayName} is not yours to sell.";
+
+            string name = member.DisplayName;
+
+            // Take the warrior first, then pay: never pay for someone who is still standing there.
+            string removed = Dismiss(member);
+            if (string.IsNullOrEmpty(removed)) return "";
+
+            string paid = RecruitCost.Refund(player);
+            return string.IsNullOrEmpty(paid)
+                ? $"{name} has left your warband."
+                : $"{name} has left your warband. The recruiter pays you {paid}.";
+        }
     }
 }

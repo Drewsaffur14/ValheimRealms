@@ -88,5 +88,61 @@ namespace EngagedProductions.ValheimRealms.Npc
             Inventory inv = player.GetInventory();
             foreach (Entry e in Entries) inv.RemoveItem(e.SharedName, e.Amount);
         }
+
+        // ---------------------------------------------------------------- selling back
+
+        /// <summary>How much of the recruit price a sale pays back (0-100).</summary>
+        public static int RefundPercent => Mathf.Clamp(Plugin.SellRefundPercent.Value, 0, 100);
+
+        /// <summary>What a sale would pay out, e.g. "75 Coins". Empty when nothing would be paid.</summary>
+        public static string DescribeRefund()
+        {
+            int pct = RefundPercent;
+            if (pct <= 0) return "";
+            return string.Join(", ", Entries
+                .Select(e => new { e.DisplayName, Amount = e.Amount * pct / 100 })
+                .Where(x => x.Amount > 0)
+                .Select(x => $"{x.Amount} {x.DisplayName}"));
+        }
+
+        /// <summary>
+        /// Pays the discounted part of the recruit price into the player's inventory.
+        /// Returns what was actually paid, e.g. "75 Coins", or "" when nothing was paid.
+        /// </summary>
+        public static string Refund(Player player)
+        {
+            int pct = RefundPercent;
+            if (pct <= 0 || player == null || ObjectDB.instance == null) return "";
+
+            Inventory inv = player.GetInventory();
+            var paid = new List<string>();
+
+            foreach (Entry e in Entries)
+            {
+                int remaining = e.Amount * pct / 100;
+                if (remaining <= 0) continue;
+
+                GameObject prefab = ObjectDB.instance.GetItemPrefab(e.Prefab);
+                ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
+                if (drop == null) continue;
+
+                int total = remaining;
+                int maxStack = Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize);
+                while (remaining > 0)
+                {
+                    ItemDrop.ItemData item = drop.m_itemData.Clone();
+                    item.m_dropPrefab = prefab;
+                    item.m_quality = 1;
+                    item.m_stack = Mathf.Min(remaining, maxStack);
+                    item.m_durability = item.GetMaxDurability();
+                    if (!inv.AddItem(item)) break; // inventory full: keep whatever fit
+                    remaining -= item.m_stack;
+                }
+
+                int given = total - remaining;
+                if (given > 0) paid.Add($"{given} {e.DisplayName}");
+            }
+            return string.Join(", ", paid);
+        }
     }
 }

@@ -68,4 +68,25 @@ namespace EngagedProductions.ValheimRealms.Commands
             Console.instance.Print(SquadService.Dismiss(target));
         }
     }
+
+    /// <summary>ep_sell name - sell a squad member back for a discounted refund.</summary>
+    internal class SellCommand : ConsoleCommand
+    {
+        public override string Name => "ep_sell";
+        public override string Help => "ep_sell <name> - sell a squad member near you for a discounted refund (normally done at a recruiter)";
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (player == null || args.Length == 0) { Console.instance.Print(Help); return; }
+
+            SquadMember target = SquadMember.Loaded.FirstOrDefault(m =>
+                m != null && m.OwnerId == player.GetPlayerID() &&
+                string.Equals(m.DisplayName, args[0], System.StringComparison.OrdinalIgnoreCase));
+
+            if (target == null) { Console.instance.Print($"No squad member named '{args[0]}' nearby."); return; }
+
+            Console.instance.Print(SquadService.SellBack(target, player));
+        }
+    }
 }

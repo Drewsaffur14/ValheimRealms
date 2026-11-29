@@ -7,6 +7,7 @@ A Valheim mod by **Engaged Productions**: Warband Halls, mercenary recruits and 
 - **Hire mercenaries** from the recruiter: 150 Coins each, up to 5 per player (checked by the server).
 - **Every mercenary is unique**: random weapon, mix-and-match armor, Norse name and look.
 - **Warband menu (F7)**: follow / stay / dismiss, see where everyone is.
+- **Sell warriors back**: at a recruiter, sell a warrior for a discounted refund (50% by default, `SellRefundPercent`).
 - **Boats**: your warband boards and rides with you.
 - Squad members speak (text over their heads).
 

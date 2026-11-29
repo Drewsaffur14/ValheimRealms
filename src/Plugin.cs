@@ -21,7 +21,7 @@ namespace EngagedProductions.ValheimRealms
     {
         public const string PluginGuid = "com.engagedproductions.valheimrealms";
         public const string PluginName = "ValheimRealms";
-        public const string PluginVersion = "0.4.5";
+        public const string PluginVersion = "0.5.0";
 
         internal static Plugin Instance { get; private set; }
 
@@ -31,6 +31,7 @@ namespace EngagedProductions.ValheimRealms
         internal static ConfigEntry<float> SquadHealth;
         internal static ConfigEntry<KeyboardShortcut> MenuKey;
         internal static ConfigEntry<string> RecruitCostConfig;
+        internal static ConfigEntry<int> SellRefundPercent;
         internal static ConfigEntry<bool> RequireModOnClients;
 
         private Harmony _harmony;
@@ -47,6 +48,7 @@ namespace EngagedProductions.ValheimRealms
             CommandManager.Instance.AddConsoleCommand(new RecruitCommand());
             CommandManager.Instance.AddConsoleCommand(new SquadListCommand());
             CommandManager.Instance.AddConsoleCommand(new DismissCommand());
+            CommandManager.Instance.AddConsoleCommand(new SellCommand());
 
             // Harmony patches: attribute-based ones, plus the menu's input blockers.
             _harmony = new Harmony(PluginGuid);
@@ -90,6 +92,10 @@ namespace EngagedProductions.ValheimRealms
             RecruitCostConfig = Config.Bind("Squads", "RecruitCost", "Coins:150",
                 new ConfigDescription("Price of one recruit. Item prefab names with amounts, e.g. Coins:150 or Coins:100,TrophyDeer:2. Empty = free.",
                     null, adminOnly));
+
+            SellRefundPercent = Config.Bind("Squads", "SellRefundPercent", 50,
+                new ConfigDescription("Percentage of the recruit price you get back when selling a warrior to a recruiter. 0 = no refund.",
+                    new AcceptableValueRange<int>(0, 100), adminOnly));
 
             RequireModOnClients = Config.Bind("Server", "RequireModOnClients", true,
                 new ConfigDescription("Kick players who join without Valheim Realms installed (including unmodded players).",
