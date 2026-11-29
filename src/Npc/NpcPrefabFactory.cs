@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using EngagedProductions.ValheimRealms.Guild;
 using Jotunn.Entities;
 using Jotunn.Managers;
 using UnityEngine;
@@ -49,6 +50,9 @@ namespace EngagedProductions.ValheimRealms.Npc
 
                 // Hall Table build piece
                 Warband.WarbandPieces.Register();
+
+                // Guild door piece and the held guild banner
+                GuildContent.Register();
             }
             catch (Exception e)
             {

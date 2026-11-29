@@ -97,6 +97,12 @@ namespace EngagedProductions.ValheimRealms.Ui
             GUIUtility.keyboardControl = 0;
         }
 
+        /// <summary>Called when the guild window opens so only one window is ever on screen.</summary>
+        public static void CloseFromGuild()
+        {
+            if (_instance != null && IsOpen) _instance.Close();
+        }
+
         private void OnGUI()
         {
             if (!IsOpen) return;
@@ -133,6 +139,11 @@ namespace EngagedProductions.ValheimRealms.Ui
             GUILayout.Label("WARBAND", EpStyle.Title);
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Guild", EpStyle.Secondary, GUILayout.Width(80), GUILayout.Height(36)))
+            {
+                Close();
+                GuildWindow.Open();
+            }
             if (GUILayout.Button("X", EpStyle.Secondary, GUILayout.Width(40), GUILayout.Height(36))) Close();
             GUILayout.EndHorizontal();
 

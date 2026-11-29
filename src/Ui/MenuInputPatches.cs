@@ -34,12 +34,12 @@ namespace EngagedProductions.ValheimRealms.Ui
 
         private static void BlockInputPostfix(ref bool __result)
         {
-            if (SquadMenu.IsOpen) __result = false;
+            if (SquadMenu.IsOpen || GuildWindow.IsOpen) __result = false;
         }
 
         private static bool MouseCapturePrefix()
         {
-            if (!SquadMenu.IsOpen) return true;
+            if (!SquadMenu.IsOpen && !GuildWindow.IsOpen) return true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             return false; // skip vanilla, which would re-lock the cursor
