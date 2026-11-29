@@ -5,7 +5,8 @@ namespace EngagedProductions.ValheimRealms.Npc
 {
     /// <summary>
     /// Rolls a random mercenary kit so every hire looks different: a weapon, maybe a shield,
-    /// and a mix-and-match set of armor pieces from early-game tiers. Every slot rolls on its
+    /// and a mix-and-match set of armor pieces from early-game tiers.
+    /// No troll-hide gear (its blue look doesn't fit) and no stone/flint weapons. Every slot rolls on its
     /// own, so you get leather boots with a bronze chest, a troll hood with a rag shirt, etc.
     /// Item names that don't exist in this game version are skipped.
     /// </summary>
@@ -23,8 +24,8 @@ namespace EngagedProductions.ValheimRealms.Npc
         private static readonly Pick[] Weapons =
         {
             new Pick("AxeBronze", 6), new Pick("SwordBronze", 5), new Pick("MaceBronze", 4),
-            new Pick("SpearBronze", 4), new Pick("KnifeCopper", 2), new Pick("AxeFlint", 2),
-            new Pick("Club", 1), new Pick("AtgeirBronze", 3, twoHanded: true),
+            new Pick("SpearBronze", 4), new Pick("KnifeCopper", 2),
+            new Pick("AtgeirBronze", 3, twoHanded: true),
             new Pick("Battleaxe", 1, twoHanded: true)
         };
 
@@ -35,25 +36,22 @@ namespace EngagedProductions.ValheimRealms.Npc
 
         private static readonly Pick[] Helmets =
         {
-            new Pick("", 3), new Pick("HelmetLeather", 4), new Pick("HelmetTrollLeather", 3),
-            new Pick("HelmetBronze", 3)
+            new Pick("", 3), new Pick("HelmetLeather", 4), new Pick("HelmetBronze", 4)
         };
 
         private static readonly Pick[] Chests =
         {
-            new Pick("ArmorRagsChest", 2), new Pick("ArmorLeatherChest", 4),
-            new Pick("ArmorTrollLeatherChest", 3), new Pick("ArmorBronzeChest", 3)
+            new Pick("ArmorRagsChest", 2), new Pick("ArmorLeatherChest", 5), new Pick("ArmorBronzeChest", 4)
         };
 
         private static readonly Pick[] Legs =
         {
-            new Pick("ArmorRagsLegs", 2), new Pick("ArmorLeatherLegs", 4),
-            new Pick("ArmorTrollLeatherLegs", 3), new Pick("ArmorBronzeLegs", 3)
+            new Pick("ArmorRagsLegs", 2), new Pick("ArmorLeatherLegs", 5), new Pick("ArmorBronzeLegs", 4)
         };
 
         private static readonly Pick[] Capes =
         {
-            new Pick("", 5), new Pick("CapeDeerHide", 3), new Pick("CapeTrollHide", 2)
+            new Pick("", 5), new Pick("CapeDeerHide", 3)
         };
 
         /// <summary>Returns a gear string in the SquadMember format: "Prefab:quality,...".</summary>
