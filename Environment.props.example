@@ -1,0 +1,21 @@
+<!--
+  Copy this file to Environment.props (same folder) and edit the paths.
+  Environment.props is machine-specific: keep it out of git.
+-->
+<Project>
+  <PropertyGroup>
+    <!-- Your Valheim install (Steam > Valheim > Manage > Browse local files) -->
+    <VALHEIM_INSTALL>C:\Program Files (x86)\Steam\steamapps\common\Valheim</VALHEIM_INSTALL>
+
+    <!-- Where BepInEx lives.
+         Manual install:  $(VALHEIM_INSTALL)\BepInEx
+         r2modman:        %APPDATA%\r2modmanPlus-local\Valheim\profiles\<ProfileName>\BepInEx -->
+    <BEPINEX_DIR>$(VALHEIM_INSTALL)\BepInEx</BEPINEX_DIR>
+
+    <!-- Path to Jotunn.dll (check your plugins folder for the exact folder name) -->
+    <JOTUNN_DLL>$(BEPINEX_DIR)\plugins\ValheimModding-Jotunn\Jotunn.dll</JOTUNN_DLL>
+
+    <!-- true = auto-copy the built DLL into BEPINEX_DIR\plugins after every build -->
+    <COPY_TO_PLUGINS>true</COPY_TO_PLUGINS>
+  </PropertyGroup>
+</Project>

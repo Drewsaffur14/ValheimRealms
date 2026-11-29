@@ -1,0 +1,64 @@
+# Builds ValheimRealms.dll and attaches it to each published release.
+# The game's code libraries come from the free Valheim Dedicated Server (Steam app 896660,
+# anonymous login), and BepInEx + Jotunn from Thunderstore, so no game files live in this repo.
+name: Build and attach release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download Valheim Dedicated Server (free, anonymous)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lib32gcc-s1 jq unzip
+          mkdir -p "$RUNNER_TEMP/steamcmd" && cd "$RUNNER_TEMP/steamcmd"
+          curl -sSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz
+          # steamcmd updates itself on first run, so try twice
+          ./steamcmd.sh +force_install_dir "$RUNNER_TEMP/valheim" +login anonymous +app_update 896660 validate +quit || \
+          ./steamcmd.sh +force_install_dir "$RUNNER_TEMP/valheim" +login anonymous +app_update 896660 validate +quit
+          echo "VALHEIM_MANAGED=$RUNNER_TEMP/valheim/valheim_server_Data/Managed" >> "$GITHUB_ENV"
+          ls "$RUNNER_TEMP/valheim/valheim_server_Data/Managed" | head -n 50
+
+      - name: Download BepInEx and Jotunn (Thunderstore)
+        run: |
+          mkdir -p "$RUNNER_TEMP/deps" && cd "$RUNNER_TEMP/deps"
+          url=$(curl -s https://thunderstore.io/api/experimental/package/denikson/BepInExPack_Valheim/ | jq -r .latest.download_url)
+          curl -sSL "$url" -o bepinex.zip && unzip -q bepinex.zip -d bepinex
+          url=$(curl -s https://thunderstore.io/api/experimental/package/ValheimModding/Jotunn/ | jq -r .latest.download_url)
+          curl -sSL "$url" -o jotunn.zip && unzip -q jotunn.zip -d jotunn
+          echo "BEPINEX_CORE=$(dirname "$(find "$RUNNER_TEMP/deps/bepinex" -name BepInEx.dll | head -n 1)")" >> "$GITHUB_ENV"
+          echo "JOTUNN=$(find "$RUNNER_TEMP/deps/jotunn" -name Jotunn.dll | head -n 1)" >> "$GITHUB_ENV"
+
+      - name: Build ValheimRealms.dll
+        run: >
+          dotnet build ValheimRealms.csproj -c Release
+          "-p:ValheimManaged=$VALHEIM_MANAGED"
+          "-p:BepInExCore=$BEPINEX_CORE"
+          "-p:JOTUNN_DLL=$JOTUNN"
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" bin/Release/ValheimRealms.dll --clobber
+
+      - name: Keep a copy as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ValheimRealms
+          path: bin/Release/ValheimRealms.dll

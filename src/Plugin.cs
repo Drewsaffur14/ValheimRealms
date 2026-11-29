@@ -1,0 +1,94 @@
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using Jotunn;
+using Jotunn.Managers;
+using Jotunn.Utils;
+using EngagedProductions.ValheimRealms.Commands;
+using EngagedProductions.ValheimRealms.Npc;
+using EngagedProductions.ValheimRealms.Ui;
+using UnityEngine;
+
+namespace EngagedProductions.ValheimRealms
+{
+    /// <summary>
+    /// Entry point. BepInEx finds this class, creates it, and calls Awake() when the game starts.
+    /// </summary>
+    [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    [BepInDependency(Main.ModGuid)] // Jotunn must load first
+    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+    internal class Plugin : BaseUnityPlugin
+    {
+        public const string PluginGuid = "com.engagedproductions.valheimrealms";
+        public const string PluginName = "ValheimRealms";
+        public const string PluginVersion = "0.4.3";
+
+        internal static Plugin Instance { get; private set; }
+
+        // Server-synced config (admin-only values are pushed from the server to every client by Jotunn)
+        internal static ConfigEntry<int> MaxSquadPerPlayer;
+        internal static ConfigEntry<string> StarterGear;
+        internal static ConfigEntry<float> SquadHealth;
+        internal static ConfigEntry<KeyboardShortcut> MenuKey;
+        internal static ConfigEntry<string> RecruitCostConfig;
+
+        private Harmony _harmony;
+
+        private void Awake()
+        {
+            Instance = this;
+            BindConfig();
+
+            // Build our NPC prefab once the vanilla prefabs (Player, Dverger, Wolf...) exist.
+            PrefabManager.OnVanillaPrefabsAvailable += NpcPrefabFactory.CreatePrefabs;
+
+            // Console commands (open the console with F5).
+            CommandManager.Instance.AddConsoleCommand(new RecruitCommand());
+            CommandManager.Instance.AddConsoleCommand(new SquadListCommand());
+            CommandManager.Instance.AddConsoleCommand(new DismissCommand());
+
+            // Harmony patches: attribute-based ones, plus the menu's input blockers.
+            _harmony = new Harmony(PluginGuid);
+            _harmony.PatchAll();
+            MenuInputPatches.Apply(_harmony);
+
+            // The squad menu (F7 by default).
+            gameObject.AddComponent<SquadMenu>();
+
+            // Server-checked recruiting (runs on clients and the dedicated server).
+            gameObject.AddComponent<SquadNetwork>();
+
+            Logger.LogInfo($"{PluginName} {PluginVersion} loaded.");
+        }
+
+        private void OnDestroy()
+        {
+            _harmony?.UnpatchSelf();
+        }
+
+        private void BindConfig()
+        {
+            var adminOnly = new ConfigurationManagerAttributes { IsAdminOnly = true };
+
+            MaxSquadPerPlayer = Config.Bind("Squads", "MaxSquadPerPlayer", 5,
+                new ConfigDescription("How many squad members one player can own in the whole world (checked by the server).",
+                    new AcceptableValueRange<int>(0, 20), adminOnly));
+
+            StarterGear = Config.Bind("Squads", "StarterGear",
+                "AxeBronze,ShieldBronzeBuckler,HelmetBronze,ArmorBronzeChest,ArmorBronzeLegs",
+                new ConfigDescription("Fallback gear if a random mercenary kit cannot be rolled. Comma-separated item prefab names.",
+                    null, adminOnly));
+
+            SquadHealth = Config.Bind("Squads", "SquadHealth", 200f,
+                new ConfigDescription("Base health for squad members.",
+                    new AcceptableValueRange<float>(10f, 5000f), adminOnly));
+
+            RecruitCostConfig = Config.Bind("Squads", "RecruitCost", "Coins:150",
+                new ConfigDescription("Price of one recruit. Item prefab names with amounts, e.g. Coins:150 or Coins:100,TrophyDeer:2. Empty = free.",
+                    null, adminOnly));
+
+            MenuKey = Config.Bind("Menu", "SquadMenuKey", new KeyboardShortcut(KeyCode.F7),
+                "Key that opens and closes the squad menu.");
+        }
+    }
+}
