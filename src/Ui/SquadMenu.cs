@@ -6,8 +6,8 @@ using UnityEngine;
 namespace EngagedProductions.ValheimRealms.Ui
 {
     /// <summary>
-    /// The squad window (F7 by default). Built with Unity's immediate-mode GUI so it needs no
-    /// asset bundles. It's a working menu now and can be re-skinned to match Valheim later.
+    /// The Warband window (F7, or talk to a recruiter). Unity immediate-mode GUI styled in
+    /// Engaged Productions colors (see EpStyle): solid panels, white text, toxic green accents.
     /// </summary>
     internal class SquadMenu : MonoBehaviour
     {
@@ -18,7 +18,7 @@ namespace EngagedProductions.ValheimRealms.Ui
         private Recruiter _recruiter;   // set when opened by talking to a recruiter
 
         private const int WindowId = 0x45505251;
-        private Rect _window = new Rect(0, 0, 460, 600);
+        private Rect _window = new Rect(0, 0, 540, 660);
         private bool _centered;
 
         private string _name = "";
@@ -28,7 +28,6 @@ namespace EngagedProductions.ValheimRealms.Ui
         private string _status = "";
         private SquadMember _confirmDismiss;
 
-        private GUIStyle _header, _small, _status_, _cost;
 
         private void Awake() => _instance = this;
 
@@ -101,15 +100,10 @@ namespace EngagedProductions.ValheimRealms.Ui
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            EpStyle.Ensure();
 
-            if (_header == null)
-            {
-                _header = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
-                _small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-                _status_ = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
-                _status_.normal.textColor = new Color(1f, 0.85f, 0.4f);
-                _cost = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
-            }
+            // Darken the game behind the window so the menu is easy to read.
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), EpStyle.DimTex);
 
             if (!_centered)
             {
@@ -118,8 +112,7 @@ namespace EngagedProductions.ValheimRealms.Ui
                 _centered = true;
             }
 
-            _window = GUILayout.Window(WindowId, _window, DrawWindow,
-                $"Warband  ({Plugin.MenuKey.Value} or Esc to close)");
+            _window = GUILayout.Window(WindowId, _window, DrawWindow, GUIContent.none, EpStyle.Window);
         }
 
         private void DrawWindow(int id)
@@ -130,43 +123,56 @@ namespace EngagedProductions.ValheimRealms.Ui
             List<SquadMember> squad = SquadService.OwnedBy(player);
             int max = SquadService.MaxSquad;
 
+            // ------------------------------------------------ header
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical();
+            GUILayout.Label("ENGAGED PRODUCTIONS", EpStyle.Brand);
+            GUILayout.Label("WARBAND", EpStyle.Title);
+            GUILayout.EndVertical();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("X", EpStyle.Secondary, GUILayout.Width(40), GUILayout.Height(36))) Close();
+            GUILayout.EndHorizontal();
+
             // ------------------------------------------------ recruit (only at a Warband Hall)
             if (AtRecruiter(player))
             {
-                GUILayout.Label($"Recruit  -  {_recruiter.DisplayName}'s table", _header);
+                GUILayout.Label($"RECRUIT  -  {_recruiter.DisplayName.ToUpperInvariant()}'S TABLE", EpStyle.Section);
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Name", GUILayout.Width(60));
-                _name = GUILayout.TextField(_name, 20);
-                if (GUILayout.Button("Roll", GUILayout.Width(50))) RollName();
-                GUILayout.EndHorizontal();
+                Row("Name", () =>
+                {
+                    _name = GUILayout.TextField(_name, 20, EpStyle.Field, GUILayout.Height(36));
+                    if (GUILayout.Button("Roll", EpStyle.Secondary, GUILayout.Width(70), GUILayout.Height(36))) RollName();
+                });
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Look", GUILayout.Width(60));
-                _copyLook = GUILayout.Toolbar(_copyLook ? 1 : 0, new[] { "Random Viking", "Look like me" }) == 1;
-                GUILayout.EndHorizontal();
+                Row("Look", () =>
+                {
+                    if (GUILayout.Button("Random Viking", _copyLook ? EpStyle.Choice : EpStyle.ChoiceOn, GUILayout.Height(36)))
+                        _copyLook = false;
+                    if (GUILayout.Button("Look like me", _copyLook ? EpStyle.ChoiceOn : EpStyle.Choice, GUILayout.Height(36)))
+                        _copyLook = true;
+                });
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Gear", GUILayout.Width(60));
-                GUILayout.Label("Random mercenary kit", _small);
-                GUILayout.EndHorizontal();
+                Row("Gear", () => GUILayout.Label("Random mercenary kit", EpStyle.Value, GUILayout.Height(30)));
 
                 bool affordable = RecruitCost.CanAfford(player, out string missing);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Cost", GUILayout.Width(60));
-                _cost.normal.textColor = affordable ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.5f, 0.45f);
-                GUILayout.Label(affordable ? RecruitCost.Describe() : $"{RecruitCost.Describe()}  (need {missing})", _cost);
-                GUILayout.EndHorizontal();
+                Row("Cost", () =>
+                {
+                    var cost = new GUIStyle(EpStyle.Value) { fontStyle = FontStyle.Bold };
+                    cost.normal.textColor = affordable ? EpStyle.Toxic : EpStyle.Red;
+                    GUILayout.Label(affordable ? RecruitCost.Describe() : $"{RecruitCost.Describe()}   (you need {missing} more)",
+                        cost, GUILayout.Height(30));
+                });
 
                 bool full = squad.Count >= max;
                 bool waiting = SquadNetwork.IsWaiting;
-                string label = waiting ? "Asking the server..."
-                    : full ? $"Warband full ({squad.Count}/{max})"
-                    : !affordable ? "Can't afford a recruit"
-                    : $"Recruit  ({squad.Count}/{max} nearby)";
+                bool canRecruit = !full && affordable && !waiting;
+                string label = waiting ? "ASKING THE SERVER..."
+                    : full ? $"WARBAND FULL  ({squad.Count}/{max})"
+                    : !affordable ? "NOT ENOUGH COINS"
+                    : $"RECRUIT  ({squad.Count}/{max})";
 
-                GUI.enabled = !full && affordable && !waiting;
-                if (GUILayout.Button(label, GUILayout.Height(34)))
+                GUILayout.Space(6);
+                if (GUILayout.Button(label, canRecruit ? EpStyle.Primary : EpStyle.Disabled, GUILayout.Height(46)) && canRecruit)
                 {
                     _status = "Asking the server...";
                     SquadService.RequestRecruit(player, _name, _copyLook, msg =>
@@ -175,47 +181,55 @@ namespace EngagedProductions.ValheimRealms.Ui
                         RollName(); // new name for the next hire
                     }, _female);
                 }
-                GUI.enabled = true;
-
             }
             else
             {
-                GUILayout.Label("Recruit", _header);
-                GUILayout.Label("Warriors are hired at a Warband Hall. Talk to a recruiter there.", _small);
+                GUILayout.Label("RECRUIT", EpStyle.Section);
+                GUILayout.Label("Warriors are hired at a Warband Hall. Talk to a recruiter there.", EpStyle.Small);
             }
 
-            GUILayout.Space(10);
+            if (!string.IsNullOrEmpty(_status))
+            {
+                GUILayout.Space(8);
+                GUILayout.Label(_status, EpStyle.Status);
+            }
 
-            // ------------------------------------------------ squad list
-            GUILayout.Label("Your warband", _header);
-            _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(260));
+            // ------------------------------------------------ warband list
+            GUILayout.Label($"YOUR WARBAND  ({squad.Count}/{max} NEARBY)", EpStyle.Section);
+            _scroll = GUILayout.BeginScrollView(_scroll, GUIStyle.none, GUIStyle.none, GUILayout.ExpandHeight(true));
 
             if (squad.Count == 0)
-                GUILayout.Label("No squad members nearby.", _small);
+                GUILayout.Label("No warband members nearby.", EpStyle.Small);
 
             foreach (SquadMember m in squad)
             {
                 float dist = Vector3.Distance(player.transform.position, m.transform.position);
-                string state = m.IsFollowing ? "Following" : "Holding position";
 
-                GUILayout.BeginHorizontal("box");
-                GUILayout.Label($"{m.DisplayName}\n{state} - {dist:0} m", _small, GUILayout.Width(190));
+                GUILayout.BeginHorizontal(EpStyle.Row);
+                GUILayout.BeginVertical();
+                GUILayout.Label(m.DisplayName, new GUIStyle(EpStyle.Value) { fontStyle = FontStyle.Bold });
+                var state = new GUIStyle(EpStyle.Small);
+                state.normal.textColor = m.IsFollowing ? EpStyle.Toxic : EpStyle.Gray;
+                GUILayout.Label($"{(m.IsFollowing ? "Following" : "Holding position")}  -  {dist:0} m", state);
+                GUILayout.EndVertical();
+                GUILayout.FlexibleSpace();
 
                 if (_confirmDismiss == m)
                 {
-                    if (GUILayout.Button("Confirm", GUILayout.Width(80), GUILayout.Height(36)))
+                    if (GUILayout.Button("Confirm", EpStyle.Danger, GUILayout.Width(90), GUILayout.Height(38)))
                     {
                         _status = SquadService.Dismiss(m);
                         _confirmDismiss = null;
                     }
-                    if (GUILayout.Button("Cancel", GUILayout.Width(80), GUILayout.Height(36)))
+                    if (GUILayout.Button("Cancel", EpStyle.Secondary, GUILayout.Width(80), GUILayout.Height(38)))
                         _confirmDismiss = null;
                 }
                 else
                 {
-                    if (GUILayout.Button(m.IsFollowing ? "Stay" : "Follow", GUILayout.Width(80), GUILayout.Height(36)))
+                    if (GUILayout.Button(m.IsFollowing ? "Stay" : "Follow", m.IsFollowing ? EpStyle.Secondary : EpStyle.ChoiceOn,
+                            GUILayout.Width(90), GUILayout.Height(38)))
                         m.SendCommand(player);
-                    if (GUILayout.Button("Dismiss", GUILayout.Width(80), GUILayout.Height(36)))
+                    if (GUILayout.Button("Dismiss", EpStyle.Danger, GUILayout.Width(90), GUILayout.Height(38)))
                         _confirmDismiss = m;
                 }
                 GUILayout.EndHorizontal();
@@ -223,13 +237,20 @@ namespace EngagedProductions.ValheimRealms.Ui
             GUILayout.EndScrollView();
 
             // ------------------------------------------------ footer
-            if (!string.IsNullOrEmpty(_status))
-                GUILayout.Label(_status, _status_);
+            GUILayout.Space(8);
+            GUILayout.Label($"{Plugin.MenuKey.Value} or Esc to close", new GUIStyle(EpStyle.Small) { alignment = TextAnchor.MiddleCenter });
 
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Close", GUILayout.Height(28))) Close();
+            GUI.DragWindow(new Rect(0, 0, 10000, 70));
+        }
 
-            GUI.DragWindow();
+        /// <summary>One labelled row: gray label on the left, controls on the right.</summary>
+        private static void Row(string label, System.Action controls)
+        {
+            GUILayout.BeginHorizontal(GUILayout.MinHeight(38));
+            GUILayout.Label(label, EpStyle.Label, GUILayout.Width(70), GUILayout.Height(36));
+            controls();
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
         }
     }
 }
