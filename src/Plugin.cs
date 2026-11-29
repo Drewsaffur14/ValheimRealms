@@ -16,12 +16,12 @@ namespace EngagedProductions.ValheimRealms
     /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency(Main.ModGuid)] // Jotunn must load first
-    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Patch)] // exact version on everyone
     internal class Plugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.engagedproductions.valheimrealms";
         public const string PluginName = "ValheimRealms";
-        public const string PluginVersion = "0.4.3";
+        public const string PluginVersion = "0.4.4";
 
         internal static Plugin Instance { get; private set; }
 
@@ -31,6 +31,7 @@ namespace EngagedProductions.ValheimRealms
         internal static ConfigEntry<float> SquadHealth;
         internal static ConfigEntry<KeyboardShortcut> MenuKey;
         internal static ConfigEntry<string> RecruitCostConfig;
+        internal static ConfigEntry<bool> RequireModOnClients;
 
         private Harmony _harmony;
 
@@ -57,6 +58,9 @@ namespace EngagedProductions.ValheimRealms
 
             // Server-checked recruiting (runs on clients and the dedicated server).
             gameObject.AddComponent<SquadNetwork>();
+
+            // Kicks players who join without Valheim Realms (including unmodded players).
+            gameObject.AddComponent<ModGuard>();
 
             Logger.LogInfo($"{PluginName} {PluginVersion} loaded.");
         }
@@ -85,6 +89,10 @@ namespace EngagedProductions.ValheimRealms
 
             RecruitCostConfig = Config.Bind("Squads", "RecruitCost", "Coins:150",
                 new ConfigDescription("Price of one recruit. Item prefab names with amounts, e.g. Coins:150 or Coins:100,TrophyDeer:2. Empty = free.",
+                    null, adminOnly));
+
+            RequireModOnClients = Config.Bind("Server", "RequireModOnClients", true,
+                new ConfigDescription("Kick players who join without Valheim Realms installed (including unmodded players).",
                     null, adminOnly));
 
             MenuKey = Config.Bind("Menu", "SquadMenuKey", new KeyboardShortcut(KeyCode.F7),
