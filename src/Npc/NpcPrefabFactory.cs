@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using EngagedProductions.ValheimRealms.Guild;
 using Jotunn.Entities;
 using Jotunn.Managers;
 using UnityEngine;
@@ -24,6 +23,8 @@ namespace EngagedProductions.ValheimRealms.Npc
         public const string SquadPrefabName = "EPR_SquadMember";
 
         public const string RecruiterPrefabName = "EPR_Recruiter";
+        public const string ShopkeeperPrefabName = "EPR_Shopkeeper";
+        public const string TownsfolkPrefabName = "EPR_Townsfolk";
 
         public static void CreatePrefabs()
         {
@@ -48,11 +49,23 @@ namespace EngagedProductions.ValheimRealms.Npc
                     Logger.LogInfo($"Registered NPC prefab '{RecruiterPrefabName}'.");
                 }
 
-                // Hall Table build piece
-                Warband.WarbandPieces.Register();
+                // Shopkeeper (Trading Post) and townsfolk (Town Banner)
+                GameObject keeper = BuildHumanoid(ShopkeeperPrefabName, "Shopkeeper", 1000f);
+                if (keeper != null)
+                {
+                    keeper.AddComponent<Shops.ShopKeeper>();
+                    PrefabManager.Instance.AddPrefab(new CustomPrefab(keeper, true));
+                }
+                GameObject folk = BuildHumanoid(TownsfolkPrefabName, "Villager", 200f);
+                if (folk != null)
+                {
+                    folk.AddComponent<Towns.TownNpc>();
+                    PrefabManager.Instance.AddPrefab(new CustomPrefab(folk, true));
+                }
 
-                // Guild door piece and the held guild banner
-                GuildContent.Register();
+                // Build pieces
+                Warband.WarbandPieces.Register();
+                Towns.RealmPieces.Register();
             }
             catch (Exception e)
             {
