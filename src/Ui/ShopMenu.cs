@@ -176,6 +176,6 @@ namespace EngagedProductions.ValheimRealms.Ui
     /// <summary>One place to ask "is any Valheim Realms window open?" (blocks movement, frees the mouse).</summary>
     internal static class Menus
     {
-        public static bool AnyOpen => SquadMenu.IsOpen || ShopMenu.IsOpen || TownMenu.IsOpen;
+        public static bool AnyOpen => SquadMenu.IsOpen || ShopMenu.IsOpen || TownMenu.IsOpen || GuildWindow.IsOpen;
     }
 }

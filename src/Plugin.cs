@@ -5,6 +5,7 @@ using Jotunn;
 using Jotunn.Managers;
 using Jotunn.Utils;
 using EngagedProductions.ValheimRealms.Commands;
+using EngagedProductions.ValheimRealms.Guild;
 using EngagedProductions.ValheimRealms.Npc;
 using EngagedProductions.ValheimRealms.Ui;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace EngagedProductions.ValheimRealms
     {
         public const string PluginGuid = "com.engagedproductions.valheimrealms";
         public const string PluginName = "ValheimRealms";
-        public const string PluginVersion = "0.5.0";
+        public const string PluginVersion = "0.7.0";
 
         internal static Plugin Instance { get; private set; }
 
@@ -31,6 +32,8 @@ namespace EngagedProductions.ValheimRealms
         internal static ConfigEntry<float> SquadHealth;
         internal static ConfigEntry<KeyboardShortcut> MenuKey;
         internal static ConfigEntry<string> RecruitCostConfig;
+        internal static ConfigEntry<int> SellRefundPercent;
+        internal static ConfigEntry<KeyboardShortcut> GuildMenuKey;
         internal static ConfigEntry<bool> RequireModOnClients;
         internal static ConfigEntry<float> TownRadius;
         internal static ConfigEntry<int> TownGuards;
@@ -52,6 +55,9 @@ namespace EngagedProductions.ValheimRealms
             CommandManager.Instance.AddConsoleCommand(new RecruitCommand());
             CommandManager.Instance.AddConsoleCommand(new SquadListCommand());
             CommandManager.Instance.AddConsoleCommand(new DismissCommand());
+            CommandManager.Instance.AddConsoleCommand(new SellCommand());
+            CommandManager.Instance.AddConsoleCommand(new GuildCommand());
+            CommandManager.Instance.AddConsoleCommand(new BannerCommand());
 
             // Harmony patches: attribute-based ones, plus the menu's input blockers.
             _harmony = new Harmony(PluginGuid);
@@ -60,6 +66,8 @@ namespace EngagedProductions.ValheimRealms
 
             // The squad menu (F7 by default).
             gameObject.AddComponent<SquadMenu>();
+
+            // Player shops (Trading Post) and town windows (inn, smithy, banner).
             gameObject.AddComponent<ShopMenu>();
             gameObject.AddComponent<TownMenu>();
 
@@ -68,6 +76,10 @@ namespace EngagedProductions.ValheimRealms
 
             // Kicks players who join without Valheim Realms (including unmodded players).
             gameObject.AddComponent<ModGuard>();
+
+            // Guilds: server-authoritative list plus the guild window (G by default).
+            gameObject.AddComponent<GuildNetwork>();
+            gameObject.AddComponent<GuildWindow>();
 
             Logger.LogInfo($"{PluginName} {PluginVersion} loaded.");
         }
@@ -98,6 +110,10 @@ namespace EngagedProductions.ValheimRealms
                 new ConfigDescription("Price of one recruit. Item prefab names with amounts, e.g. Coins:150 or Coins:100,TrophyDeer:2. Empty = free.",
                     null, adminOnly));
 
+            SellRefundPercent = Config.Bind("Squads", "SellRefundPercent", 50,
+                new ConfigDescription("Percentage of the recruit price you get back when selling a warrior to a recruiter. 0 = no refund.",
+                    new AcceptableValueRange<int>(0, 100), adminOnly));
+
             RequireModOnClients = Config.Bind("Server", "RequireModOnClients", true,
                 new ConfigDescription("Kick players who join without Valheim Realms installed (including unmodded players).",
                     null, adminOnly));
@@ -117,6 +133,9 @@ namespace EngagedProductions.ValheimRealms
 
             MenuKey = Config.Bind("Menu", "SquadMenuKey", new KeyboardShortcut(KeyCode.F7),
                 "Key that opens and closes the squad menu.");
+
+            GuildMenuKey = Config.Bind("Guilds", "GuildMenuKey", new KeyboardShortcut(KeyCode.G),
+                "Key that opens and closes the guild menu.");
         }
     }
 }
